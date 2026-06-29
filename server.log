@@ -1,0 +1,30 @@
+[2026-06-29 19:24:50,937] INFO     Server started on 127.0.0.1:5000
+[2026-06-29 19:24:51,926] INFO     Client connected: ('127.0.0.1', 42094)
+[2026-06-29 19:24:51,927] INFO     Command 'SUBMIT' from ('127.0.0.1', 42094)
+[2026-06-29 19:24:51,927] INFO     Receiving student record from ('127.0.0.1', 42094)...
+[2026-06-29 19:24:51,927] INFO     Record stored | CSC2025001 | John Doe | Total: 88.0 | Grade: A | from ('127.0.0.1', 42094)
+[2026-06-29 19:24:51,928] INFO     Confirmation sent to ('127.0.0.1', 42094).
+[2026-06-29 19:24:51,928] INFO     Command 'SUBMIT' from ('127.0.0.1', 42094)
+[2026-06-29 19:24:51,928] INFO     Receiving student record from ('127.0.0.1', 42094)...
+[2026-06-29 19:24:51,928] INFO     Record stored | CSC2025002 | Jane Smith | Total: 71.0 | Grade: A | from ('127.0.0.1', 42094)
+[2026-06-29 19:24:51,928] INFO     Confirmation sent to ('127.0.0.1', 42094).
+[2026-06-29 19:24:51,928] INFO     Command 'SUBMIT' from ('127.0.0.1', 42094)
+[2026-06-29 19:24:51,928] INFO     Receiving student record from ('127.0.0.1', 42094)...
+[2026-06-29 19:24:51,929] INFO     Record stored | CSC2025003 | Alice Johnson | Total: 61.0 | Grade: B | from ('127.0.0.1', 42094)
+[2026-06-29 19:24:51,929] INFO     Confirmation sent to ('127.0.0.1', 42094).
+[2026-06-29 19:24:51,929] INFO     Command 'SUBMIT' from ('127.0.0.1', 42094)
+[2026-06-29 19:24:51,929] INFO     Receiving student record from ('127.0.0.1', 42094)...
+[2026-06-29 19:24:51,930] INFO     Record stored | CSC2025004 | Bob Williams | Total: 53.0 | Grade: C | from ('127.0.0.1', 42094)
+[2026-06-29 19:24:51,930] INFO     Confirmation sent to ('127.0.0.1', 42094).
+[2026-06-29 19:24:51,930] INFO     Command 'SUBMIT' from ('127.0.0.1', 42094)
+[2026-06-29 19:24:51,930] INFO     Receiving student record from ('127.0.0.1', 42094)...
+[2026-06-29 19:24:51,930] INFO     Record stored | CSC2025005 | Carol Davis | Total: 42.0 | Grade: E | from ('127.0.0.1', 42094)
+[2026-06-29 19:24:51,930] INFO     Confirmation sent to ('127.0.0.1', 42094).
+[2026-06-29 19:24:51,930] INFO     Command 'SUBMIT' from ('127.0.0.1', 42094)
+[2026-06-29 19:24:51,930] INFO     Receiving student record from ('127.0.0.1', 42094)...
+[2026-06-29 19:24:51,931] INFO     Command 'SEARCH' from ('127.0.0.1', 42094)
+[2026-06-29 19:24:51,931] INFO     Command 'ALL' from ('127.0.0.1', 42094)
+[2026-06-29 19:24:51,931] INFO     Command 'AVERAGE' from ('127.0.0.1', 42094)
+[2026-06-29 19:24:51,932] INFO     Command 'EXIT' from ('127.0.0.1', 42094)
+[2026-06-29 19:24:51,932] INFO     Client ('127.0.0.1', 42094) sent EXIT.
+[2026-06-29 19:24:51,932] INFO     Connection closed: ('127.0.0.1', 42094)

@@ -1,0 +1,62 @@
+[
+    {
+        "student_id": "CSC2025001",
+        "student_name": "John Doe",
+        "course_code": "CSC401",
+        "course_title": "Computer Networks",
+        "assignment_score": 18,
+        "test_score": 17,
+        "exam_score": 53,
+        "total_score": 88,
+        "grade": "A",
+        "date_submitted": "2025-06-01 09:15:00"
+    },
+    {
+        "student_id": "CSC2025002",
+        "student_name": "Jane Smith",
+        "course_code": "CSC401",
+        "course_title": "Computer Networks",
+        "assignment_score": 15,
+        "test_score": 14,
+        "exam_score": 42,
+        "total_score": 71,
+        "grade": "A",
+        "date_submitted": "2025-06-01 09:20:00"
+    },
+    {
+        "student_id": "CSC2025003",
+        "student_name": "Alice Johnson",
+        "course_code": "CSC401",
+        "course_title": "Computer Networks",
+        "assignment_score": 12,
+        "test_score": 11,
+        "exam_score": 38,
+        "total_score": 61,
+        "grade": "B",
+        "date_submitted": "2025-06-01 09:30:00"
+    },
+    {
+        "student_id": "CSC2025004",
+        "student_name": "Bob Williams",
+        "course_code": "CSC401",
+        "course_title": "Computer Networks",
+        "assignment_score": 10,
+        "test_score": 9,
+        "exam_score": 34,
+        "total_score": 53,
+        "grade": "C",
+        "date_submitted": "2025-06-01 09:45:00"
+    },
+    {
+        "student_id": "CSC2025005",
+        "student_name": "Carol Davis",
+        "course_code": "CSC401",
+        "course_title": "Computer Networks",
+        "assignment_score": 8,
+        "test_score": 7,
+        "exam_score": 27,
+        "total_score": 42,
+        "grade": "E",
+        "date_submitted": "2025-06-01 10:00:00"
+    }
+]
