@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Student Result Client-Server System</title>
+<style>
+  /* ── Reset & base ──────────────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy:   #0d1b2a;
+    --blue:   #1b4f8a;
+    --sky:    #2d8cff;
+    --teal:   #00c9a7;
+    --amber:  #f5a623;
+    --red:    #e74c3c;
+    --green:  #27ae60;
+    --light:  #e8f0fe;
+    --muted:  #94a3b8;
+    --white:  #ffffff;
+    --card:   rgba(255,255,255,0.06);
+    --border: rgba(255,255,255,0.12);
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--navy);
+    color: var(--white);
+    overflow: hidden;
+  }
+
+  /* ── Slide container ───────────────────────────────────────────────── */
+  .deck {
+    width: 100vw; height: 100vh;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 56px 80px;
+    opacity: 0;
+    transform: translateX(60px);
+    transition: opacity .45s ease, transform .45s ease;
+    pointer-events: none;
+  }
+  .slide.active {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: all;
+  }
+  .slide.exit {
+    opacity: 0;
+    transform: translateX(-60px);
+  }
+
+  /* ── Backgrounds ───────────────────────────────────────────────────── */
+  .bg-gradient  { background: linear-gradient(135deg, #0d1b2a 0%, #1a3560 100%); }
+  .bg-dark      { background: #0f1f35; }
+  .bg-navy      { background: #0d1b2a; }
+
+  /* ── Top accent bar ────────────────────────────────────────────────── */
+  .accent-bar {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--sky), var(--teal));
+  }
+
+  /* ── Slide number ──────────────────────────────────────────────────── */
+  .slide-num {
+    position: absolute;
+    bottom: 20px; right: 32px;
+    font-size: .78rem;
+    color: var(--muted);
+    letter-spacing: .06em;
+  }
+
+  /* ── Progress bar ──────────────────────────────────────────────────── */
+  #progress {
+    position: fixed;
+    bottom: 0; left: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--sky), var(--teal));
+    transition: width .4s ease;
+    z-index: 99;
+  }
+
+  /* ── Navigation ────────────────────────────────────────────────────── */
+  .nav {
+    position: fixed;
+    bottom: 22px; left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 12px;
+    z-index: 99;
+  }
+  .nav button {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--white);
+    padding: 8px 22px;
+    border-radius: 24px;
+    cursor: pointer;
+    font-size: .82rem;
+    letter-spacing: .04em;
+    transition: background .2s;
+  }
+  .nav button:hover { background: rgba(45,140,255,.25); }
+
+  /* ── Typography ────────────────────────────────────────────────────── */
+  .tag {
+    display: inline-block;
+    background: rgba(45,140,255,.18);
+    color: var(--sky);
+    font-size: .72rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    padding: 4px 14px;
+    border-radius: 20px;
+    margin-bottom: 18px;
+    border: 1px solid rgba(45,140,255,.3);
+  }
+  h1 {
+    font-size: 3.2rem;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -.02em;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  h1 span { color: var(--sky); }
+  h2 {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 28px;
+    letter-spacing: -.01em;
+    color: var(--white);
+  }
+  h2 .hi { color: var(--sky); }
+  .subtitle {
+    font-size: 1.15rem;
+    color: var(--muted);
+    text-align: center;
+    max-width: 640px;
+    line-height: 1.6;
+    margin-bottom: 32px;
+  }
+  p { color: var(--muted); line-height: 1.7; }
+
+  /* ── Cards / grid ──────────────────────────────────────────────────── */
+  .grid { display: grid; gap: 18px; width: 100%; }
+  .g2 { grid-template-columns: 1fr 1fr; }
+  .g3 { grid-template-columns: 1fr 1fr 1fr; }
+  .g4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px 24px;
+  }
+  .card h3 {
+    font-size: .92rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .card p, .card li { font-size: .88rem; color: var(--muted); line-height: 1.65; }
+  .card ul { padding-left: 16px; }
+  .card ul li { margin-bottom: 4px; }
+
+  .icon { font-size: 1.8rem; margin-bottom: 10px; display: block; }
+
+  /* ── Two-column layout ─────────────────────────────────────────────── */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    width: 100%;
+    align-items: start;
+  }
+
+  /* ── Architecture diagram ──────────────────────────────────────────── */
+  .arch {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    width: 100%;
+    margin-top: 10px;
+  }
+  .arch-box {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 28px;
+    text-align: center;
+    min-width: 160px;
+  }
+  .arch-box .lbl {
+    font-size: .72rem;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .arch-box .name {
+    font-size: 1.05rem;
+    font-weight: 700;
+  }
+  .arch-box.client { border-color: var(--sky); }
+  .arch-box.server { border-color: var(--teal); }
+  .arch-box.storage { border-color: var(--amber); }
+
+  .arch-arrow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 0 18px;
+    min-width: 120px;
+  }
+  .arch-arrow .line {
+    width: 100%;
+    height: 2px;
+    background: var(--border);
+    position: relative;
+  }
+  .arch-arrow .line::after {
+    content: '';
+    position: absolute;
+    right: -1px; top: -4px;
+    border: 5px solid transparent;
+    border-left-color: var(--muted);
+  }
+  .arch-arrow .line.rev::after {
+    right: auto; left: -1px;
+    border-left-color: transparent;
+    border-right-color: var(--muted);
+  }
+  .arch-arrow span { font-size: .7rem; color: var(--muted); white-space: nowrap; }
+
+  /* ── Flow steps ────────────────────────────────────────────────────── */
+  .flow {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+  }
+  .flow-step {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 20px;
+  }
+  .step-num {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--sky), var(--teal));
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: .85rem;
+    flex-shrink: 0;
+  }
+  .flow-step p { font-size: .88rem; color: var(--light); margin: 0; }
+  .flow-step .badge {
+    margin-left: auto;
+    background: rgba(45,140,255,.15);
+    border: 1px solid rgba(45,140,255,.3);
+    color: var(--sky);
+    font-size: .68rem;
+    padding: 2px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+    letter-spacing: .05em;
+  }
+
+  /* ── Code block ────────────────────────────────────────────────────── */
+  .code-wrap {
+    background: #0a1628;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: .78rem;
+    line-height: 1.75;
+    width: 100%;
+    overflow: hidden;
+  }
+  .code-wrap .c-dim  { color: #4a6080; }
+  .code-wrap .c-key  { color: #79c0ff; }
+  .code-wrap .c-str  { color: #a8d8a8; }
+  .code-wrap .c-num  { color: var(--amber); }
+  .code-wrap .c-fn   { color: #d2a8ff; }
+  .code-wrap .c-cmt  { color: #4a6080; font-style: italic; }
+
+  /* ── Grade table ───────────────────────────────────────────────────── */
+  table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  th {
+    background: rgba(45,140,255,.18);
+    color: var(--sky);
+    padding: 10px 16px;
+    text-align: left;
+    font-size: .72rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  td { padding: 10px 16px; color: var(--muted); border-top: 1px solid var(--border); }
+  tr:hover td { background: rgba(255,255,255,.03); }
+  .grade-a { color: var(--green); font-weight: 800; }
+  .grade-b { color: var(--teal);  font-weight: 700; }
+  .grade-c { color: var(--sky);   font-weight: 700; }
+  .grade-d { color: var(--amber); font-weight: 700; }
+  .grade-e { color: #f08030;      font-weight: 700; }
+  .grade-f { color: var(--red);   font-weight: 700; }
+
+  /* ── Pill badges ───────────────────────────────────────────────────── */
+  .pill {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 20px;
+    font-size: .72rem;
+    font-weight: 600;
+    margin: 3px;
+  }
+  .pill-blue  { background: rgba(45,140,255,.18); color: var(--sky);  border: 1px solid rgba(45,140,255,.3); }
+  .pill-teal  { background: rgba(0,201,167,.15);  color: var(--teal); border: 1px solid rgba(0,201,167,.3); }
+  .pill-amber { background: rgba(245,166,35,.15); color: var(--amber);border: 1px solid rgba(245,166,35,.3);}
+  .pill-green { background: rgba(39,174,96,.15);  color: var(--green);border: 1px solid rgba(39,174,96,.3); }
+
+  /* ── Protocol frame diagram ────────────────────────────────────────── */
+  .frame-diagram {
+    display: flex;
+    align-items: stretch;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1.5px solid var(--border);
+    font-family: monospace;
+    font-size: .82rem;
+    width: 100%;
+  }
+  .frame-part {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 14px 20px;
+  }
+  .frame-part .label { font-size: .65rem; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; margin-top: 4px; }
+  .frame-hdr { background: rgba(45,140,255,.2); border-right: 1.5px solid var(--border); flex: 0 0 140px; }
+  .frame-pay { background: rgba(0,201,167,.1);  flex: 1; }
+
+  /* ── Slide-specific widths ─────────────────────────────────────────── */
+  .w100 { width: 100%; }
+  .content-narrow { max-width: 860px; width: 100%; }
+
+  /* ── Title hero ────────────────────────────────────────────────────── */
+  .hero-logo {
+    width: 74px; height: 74px;
+    background: linear-gradient(135deg, var(--sky), var(--teal));
+    border-radius: 20px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2.2rem;
+    margin-bottom: 28px;
+    box-shadow: 0 0 40px rgba(45,140,255,.35);
+  }
+  .divider {
+    width: 60px; height: 3px;
+    background: linear-gradient(90deg, var(--sky), var(--teal));
+    border-radius: 2px;
+    margin: 20px auto;
+  }
+
+  /* ── Module file list ──────────────────────────────────────────────── */
+  .file-list { list-style: none; width: 100%; }
+  .file-list li {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 11px 18px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    margin-bottom: 8px;
+    font-size: .88rem;
+  }
+  .file-list li .fname {
+    font-family: monospace;
+    color: var(--sky);
+    font-size: .9rem;
+    min-width: 170px;
+  }
+  .file-list li .fdesc { color: var(--muted); }
+  .file-icon { font-size: 1.1rem; }
+
+  /* ── Bonus feature pills container ────────────────────────────────── */
+  .pill-wrap { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+
+<div class="deck" id="deck">
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       SLIDE 1 – TITLE
+  ═══════════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-gradient active" id="s1">
+    <div class="accent-bar"></div>
+    <div class="hero-logo">🖧</div>
+    <div class="tag">University Networking Assignment · Python TCP Sockets</div>
+    <h1>Student Result<br><span>Client-Server</span> System</h1>
+    <div class="divider"></div>
+    <p class="subtitle">
+      A modular TCP socket application that lets lecturers submit student
+      examination scores to a central server — securely, remotely, and
+      in real time.
+    </p>
+    <div style="display:flex;gap:10px;margin-top:8px;">
+      <span class="pill pill-blue">Python 3</span>
+      <span class="pill pill-teal">TCP Sockets</span>
+      <span class="pill pill-amber">JSON Storage</span>
+      <span class="pill pill-green">Multi-Client</span>
+    </div>
+    <div class="slide-num">1 / 10</div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       SLIDE 2 – PROBLEM & SCENARIO
+  ═══════════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-dark" id="s2">
+    <div class="accent-bar"></div>
+    <div class="content-narrow">
+      <div class="tag">Problem Statement</div>
+      <h2>Why This System <span class="hi">Exists</span></h2>
+      <div class="grid g2">
+        <div class="card" style="border-color:#e74c3c55;">
+          <span class="icon">💾</span>
+          <h3 style="color:var(--red);">Current Problem</h3>
+          <ul>
+            <li>Lecturers physically deliver scores via flash drives</li>
+            <li>Slow, inefficient, error-prone manual process</li>
+            <li>No data validation or confirmation receipt</li>
+            <li>Flash drives can be lost, corrupted, or infected</li>
+          </ul>
+        </div>
+        <div class="card" style="border-color:#00c9a755;">
+          <span class="icon">✅</span>
+          <h3 style="color:var(--teal);">Our Solution</h3>
+          <ul>
+            <li>Remote result submission over a local network</li>
+            <li>Instant server-side validation &amp; grading</li>
+            <li>Real-time confirmation message to the lecturer</li>
+            <li>Permanent, structured JSON storage on the server</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num">2 / 10</div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       SLIDE 3 – SYSTEM ARCHITECTURE
+  ═══════════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-navy" id="s3">
+    <div class="accent-bar"></div>
+    <div class="content-narrow">
+      <div class="tag">Architecture</div>
+      <h2>System <span class="hi">Overview</span></h2>
+
+      <div class="arch" style="margin-bottom:28px;">
+        <!-- CLIENT -->
+        <div class="arch-box client" style="min-width:160px;">
+          <div class="lbl">Lecturer Machine</div>
+          <div class="name">🖥  client.py</div>
+          <div style="font-size:.72rem;color:var(--muted);margin-top:6px;">127.0.0.1 : dynamic</div>
+        </div>
+
+        <!-- Arrow: SUBMIT -->
+        <div class="arch-arrow">
+          <div class="line"></div>
+          <span>SUBMIT / SEARCH / ALL</span>
+          <div class="line rev"></div>
+          <span>Confirmation / Data</span>
+        </div>
+
+        <!-- SERVER -->
+        <div class="arch-box server" style="min-width:160px;">
+          <div class="lbl">Server Machine</div>
+          <div class="name">🗄  server.py</div>
+          <div style="font-size:.72rem;color:var(--muted);margin-top:6px;">127.0.0.1 : 5000</div>
+        </div>
+
+        <!-- Arrow: read/write -->
+        <div class="arch-arrow">
+          <div class="line"></div>
+          <span>write record</span>
+          <div class="line rev"></div>
+          <span>read records</span>
+        </div>
+
+        <!-- STORAGE -->
+        <div class="arch-box storage" style="min-width:160px;">
+          <div class="lbl">Disk Storage</div>
+          <div class="name">📄 results.json</div>
+          <div style="font-size:.72rem;color:var(--muted);margin-top:6px;">Persistent · Thread-safe</div>
+        </div>
+      </div>
+
+      <div class="grid g3" style="margin-top:4px;">
+        <div class="card">
+          <h3 style="color:var(--sky);">client.py</h3>
+          <p>Interactive menu, input collection, sends JSON commands, displays responses</p>
+        </div>
+        <div class="card">
+          <h3 style="color:var(--teal);">server.py</h3>
+          <p>Binds TCP socket, spawns a thread per client, validates &amp; grades each record</p>
+        </div>
+        <div class="card">
+          <h3 style="color:var(--amber);">storage.py</h3>
+          <p>Thread-safe reads &amp; writes to <code style="font-size:.78rem;color:var(--amber);">student_results.json</code> via a Lock</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num">3 / 10</div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       SLIDE 4 – MODULE BREAKDOWN
+  ═══════════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-dark" id="s4">
+    <div class="accent-bar"></div>
+    <div class="content-narrow">
+      <div class="tag">Project Structure</div>
+      <h2>Module <span class="hi">Breakdown</span></h2>
+      <ul class="file-list">
+        <li>
+          <span class="file-icon">⚙️</span>
+          <span class="fname">grading.py</span>
+          <span class="fdesc">Grade scale constants · <code>calculate_total()</code> · <code>calculate_grade()</code></span>
+        </li>
+        <li>
+          <span class="file-icon">✅</span>
+          <span class="fname">utils.py</span>
+          <span class="fdesc">Input validators · <code>send_message()</code> / <code>receive_message()</code> · display formatter</span>
+        </li>
+        <li>
+          <span class="file-icon">🗄</span>
+          <span class="fname">storage.py</span>
+          <span class="fdesc">Thread-safe JSON persistence — save, load, search, duplicate check, class average</span>
+        </li>
+        <li>
+          <span class="file-icon">🖥</span>
+          <span class="fname">server.py</span>
+          <span class="fdesc">TCP server · one daemon thread per client · command dispatcher · server.log output</span>
+        </li>
+        <li>
+          <span class="file-icon">👩‍💻</span>
+          <span class="fname">client.py</span>
+          <span class="fdesc">TCP client · interactive 5-option console menu · local pre-validation before send</span>
+        </li>
+        <li>
+          <span class="file-icon">📄</span>
+          <span class="fname">student_results.json</span>
+          <span class="fdesc">Live results database — persists across server restarts</span>
+        </li>
+        <li>
+          <span class="file-icon">📋</span>
+          <span class="fname">sample_data.json</span>
+          <span class="fdesc">Five pre-built reference records for testing and demonstration</span>
+        </li>
+      </ul>
+    </div>
+    <div class="slide-num">4 / 10</div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       SLIDE 5 – NETWORK PROTOCOL
+  ═══════════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-navy" id="s5">
+    <div class="accent-bar"></div>
+    <div class="content-narrow">
+      <div class="tag">Networking</div>
+      <h2>TCP Protocol <span class="hi">Design</span></h2>
+
+      <div class="two-col" style="align-items:center;gap:28px;">
+        <div>
+          <p style="color:var(--light);font-size:.9rem;margin-bottom:16px;">
+            Every message is a <strong>length-prefixed JSON frame</strong>.
+            A 4-byte big-endian integer tells the receiver exactly how many
+            bytes follow — eliminating TCP stream-fragmentation issues.
+          </p>
+
+          <div class="frame-diagram" style="margin-bottom:16px;">
+            <div class="frame-part frame-hdr">
+              <div style="color:var(--sky);font-weight:700;">4 bytes</div>
+              <div class="label">length header<br>(big-endian uint32)</div>
+            </div>
+            <div class="frame-part frame-pay">
+              <div style="color:var(--teal);font-weight:700;">N bytes</div>
+              <div class="label">JSON payload (UTF-8)</div>
+            </div>
+          </div>
+
+          <p style="font-size:.82rem;color:var(--muted);">
+            Implemented in <code style="color:var(--amber)">utils.py</code> via
+            <code style="color:var(--amber)">send_message()</code> /
+            <code style="color:var(--amber)">receive_message()</code> using
+            Python's <code style="color:var(--amber)">struct.pack("!I", …)</code>.
+          </p>
+        </div>
+
+        <div class="code-wrap">
+<span class="c-cmt"># Client → Server command</span>
+{
+  <span class="c-str">"command"</span>: <span class="c-str">"SUBMIT"</span>,
+  <span class="c-str">"data"</span>: {
+    <span class="c-str">"student_id"</span>:       <span class="c-str">"CSC2025001"</span>,
+    <span class="c-str">"student_name"</span>:     <span class="c-str">"John Doe"</span>,
+    <span class="c-str">"assignment_score"</span>: <span class="c-num">18</span>,
+    <span class="c-str">"test_score"</span>:       <span class="c-num">17</span>,
+    <span class="c-str">"exam_score"</span>:       <span class="c-num">53</span>
+  }
+}
+
+<span class="c-cmt"># Server → Client response</span>
+{
+  <span class="c-str">"status"</span>:  <span class="c-str">"success"</span>,
+  <span class="c-str">"message"</span>: <span class="c-str">"Result for CSC2025001 stored."</span>,
+  <span class="c-str">"record"</span>:  {
+    <span class="c-str">"total_score"</span>: <span class="c-num">88</span>,
+    <span class="c-str">"grade"</span>:       <span class="c-str">"A"</span>
+  }
+}
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">
+        <span class="pill pill-blue">SUBMIT</span>
+        <span class="pill pill-blue">SEARCH</span>
+        <span class="pill pill-blue">ALL</span>
+        <span class="pill pill-blue">AVERAGE</span>
+        <span class="pill pill-blue">EXIT</span>
+      </div>
+    </div>
+    <div class="slide-num">5 / 10</div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       SLIDE 6 – DATA FLOW
+  ═══════════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-dark" id="s6">
+    <div class="accent-bar"></div>
+    <div class="content-narrow">
+      <div class="tag">Data Flow</div>
+      <h2>Record Submission <span class="hi">Step by Step</span></h2>
+      <div class="flow">
+        <div class="flow-step">
+          <div class="step-num">1</div>
+          <p>Lecturer selects <strong>Submit Student Result</strong> in the client menu and enters Student ID, Name, Course, and three scores.</p>
+          <span class="badge">client.py</span>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">2</div>
+          <p>Client validates scores locally (range 0–20 / 0–60), then serialises the record as JSON and sends it inside a length-prefixed TCP frame.</p>
+          <span class="badge">utils.py</span>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">3</div>
+          <p>Server thread receives the frame, deserialises JSON, re-validates all fields server-side, and checks for a duplicate Student ID.</p>
+          <span class="badge">server.py</span>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">4</div>
+          <p>Server calculates <strong>Total = Assignment + Test + Exam</strong> and assigns the letter grade, then appends a timestamp.</p>
+          <span class="badge">grading.py</span>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">5</div>
+          <p>Record is appended to <code>student_results.json</code> under a thread lock, then a confirmation JSON is sent back to the client.</p>
+          <span class="badge">storage.py</span>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">6</div>
+          <p>Client prints the confirmation, Total Score, Grade, and submission timestamp to the console.</p>
+          <span class="badge">client.py</span>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num">6 / 10</div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       SLIDE 7 – GRADE CALCULATION
+  ═══════════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-navy" id="s7">
+    <div class="accent-bar"></div>
+    <div class="content-narrow">
+      <div class="tag">Academic Logic</div>
+      <h2>Grade <span class="hi">Calculation</span></h2>
+
+      <div class="two-col">
+        <!-- Left: score breakdown -->
+        <div>
+          <div class="card" style="margin-bottom:16px;">
+            <h3 style="color:var(--sky);">Score Components</h3>
+            <table style="margin-top:8px;">
+              <tr><th>Component</th><th>Max</th></tr>
+              <tr><td>Assignment</td><td style="color:var(--amber);">20</td></tr>
+              <tr><td>Test</td><td style="color:var(--amber);">20</td></tr>
+              <tr><td>Examination</td><td style="color:var(--amber);">60</td></tr>
+              <tr><td style="color:var(--teal);font-weight:700;">Total</td><td style="color:var(--teal);font-weight:700;">100</td></tr>
+            </table>
+          </div>
+          <div class="code-wrap" style="font-size:.76rem;">
+<span class="c-key">def</span> <span class="c-fn">calculate_total</span>(assignment, test, exam):
+    <span class="c-key">return</span> assignment + test + exam
+
+<span class="c-key">def</span> <span class="c-fn">calculate_grade</span>(total):
+    <span class="c-key">if</span>   total >= <span class="c-num">70</span>: <span class="c-key">return</span> <span class="c-str">"A"</span>
+    <span class="c-key">elif</span> total >= <span class="c-num">60</span>: <span class="c-key">return</span> <span class="c-str">"B"</span>
+    <span class="c-key">elif</span> total >= <span class="c-num">50</span>: <span class="c-key">return</span> <span class="c-str">"C"</span>
+    <span class="c-key">elif</span> total >= <span class="c-num">45</span>: <span class="c-key">return</span> <span class="c-str">"D"</span>
+    <span class="c-key">elif</span> total >= <span class="c-num">40</span>: <span class="c-key">return</span> <span class="c-str">"E"</span>
+    <span class="c-key">else</span>:               <span class="c-key">return</span> <span class="c-str">"F"</span>
+          </div>
+        </div>
+
+        <!-- Right: grade table -->
+        <div class="card">
+          <h3 style="color:var(--sky);">Grading Scale</h3>
+          <table style="margin-top:8px;">
+            <tr><th>Range</th><th>Grade</th><th>Remark</th></tr>
+            <tr><td>70 – 100</td><td class="grade-a">A</td><td>Distinction</td></tr>
+            <tr><td>60 – 69</td> <td class="grade-b">B</td><td>Credit</td></tr>
+            <tr><td>50 – 59</td> <td class="grade-c">C</td><td>Merit</td></tr>
+            <tr><td>45 – 49</td> <td class="grade-d">D</td><td>Pass</td></tr>
+            <tr><td>40 – 44</td> <td class="grade-e">E</td><td>Marginal Pass</td></tr>
+            <tr><td>0 – 39</td>  <td class="grade-f">F</td><td>Fail</td></tr>
+          </table>
+          <p style="margin-top:12px;font-size:.78rem;">
+            Calculated <strong>automatically on the server</strong> — the client never sends or guesses a grade.
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num">7 / 10</div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       SLIDE 8 – SAMPLE RECORDS & OUTPUT
+  ═══════════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-dark" id="s8">
+    <div class="accent-bar"></div>
+    <div class="content-narrow">
+      <div class="tag">Test Data · Live Results</div>
+      <h2>Sample Records &amp; <span class="hi">Output</span></h2>
+      <div class="two-col" style="align-items:start;">
+        <div>
+          <table>
+            <tr><th>ID</th><th>Name</th><th>Asgn</th><th>Test</th><th>Exam</th><th>Total</th><th>Grade</th></tr>
+            <tr><td>CSC2025001</td><td>John Doe</td>     <td>18</td><td>17</td><td>53</td><td style="color:var(--light);font-weight:700;">88</td><td class="grade-a">A</td></tr>
+            <tr><td>CSC2025002</td><td>Jane Smith</td>   <td>15</td><td>14</td><td>42</td><td style="color:var(--light);font-weight:700;">71</td><td class="grade-a">A</td></tr>
+            <tr><td>CSC2025003</td><td>Alice Johnson</td><td>12</td><td>11</td><td>38</td><td style="color:var(--light);font-weight:700;">61</td><td class="grade-b">B</td></tr>
+            <tr><td>CSC2025004</td><td>Bob Williams</td> <td>10</td><td> 9</td><td>34</td><td style="color:var(--light);font-weight:700;">53</td><td class="grade-c">C</td></tr>
+            <tr><td>CSC2025005</td><td>Carol Davis</td>  <td> 8</td><td> 7</td><td>27</td><td style="color:var(--light);font-weight:700;">42</td><td class="grade-e">E</td></tr>
+          </table>
+          <p style="font-size:.78rem;margin-top:12px;color:var(--muted);">
+            Class average: <strong style="color:var(--teal);">63.0 / 100</strong>
+          </p>
+        </div>
+        <div class="code-wrap" style="font-size:.74rem;line-height:1.7;">
+<span class="c-dim">Server log output:</span>
+
+[INFO] Server started on 127.0.0.1:5000
+[INFO] Client connected: ('127.0.0.1', 42094)
+[INFO] Command 'SUBMIT' received
+[INFO] Receiving student record...
+[INFO] Record stored | CSC2025001
+       | John Doe | Total: 88 | Grade: A
+[INFO] Confirmation sent.
+
+<span class="c-dim">Client confirmation:</span>
+
+  [OK] Result for CSC2025001 stored.
+  Total Score : 88/100
+  Grade       : A
+  Submitted   : 2025-06-01 09:10:05
+
+<span class="c-dim">Duplicate attempt:</span>
+
+  [ERROR] Student ID CSC2025001
+          already exists in the database.
+        </div>
+      </div>
+    </div>
+    <div class="slide-num">8 / 10</div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       SLIDE 9 – FEATURES & ERROR HANDLING
+  ═══════════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-navy" id="s9">
+    <div class="accent-bar"></div>
+    <div class="content-narrow">
+      <div class="tag">Robustness</div>
+      <h2>Features &amp; <span class="hi">Error Handling</span></h2>
+      <div class="grid g2">
+        <div class="card">
+          <h3 style="color:var(--teal);">Core Features</h3>
+          <ul>
+            <li>TCP socket server on <code style="font-size:.8rem;color:var(--sky);">127.0.0.1:5000</code></li>
+            <li>One daemon thread per client (multi-client)</li>
+            <li>Length-prefixed JSON framing</li>
+            <li>Server-side grade &amp; total calculation</li>
+            <li>Thread-safe JSON persistence (Lock)</li>
+            <li>Duplicate Student ID detection</li>
+            <li>Graceful <kbd style="font-size:.7rem;padding:1px 5px;border-radius:3px;background:rgba(255,255,255,.12);">Ctrl+C</kbd> server shutdown</li>
+            <li>Dual logging — stdout &amp; <code style="font-size:.8rem;color:var(--sky);">server.log</code></li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3 style="color:var(--amber);">Handled Errors</h3>
+          <ul>
+            <li>Connection refused (server not running)</li>
+            <li>Empty / blank required fields</li>
+            <li>Non-numeric score input</li>
+            <li>Score out of allowed range</li>
+            <li>Client disconnects mid-session</li>
+            <li>Corrupted JSON storage file</li>
+            <li>Duplicate Student ID submission</li>
+            <li>Unknown server commands</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px;">
+        <h3 style="color:var(--sky);">Bonus Features Implemented</h3>
+        <div class="pill-wrap">
+          <span class="pill pill-teal">Multi-client threading</span>
+          <span class="pill pill-teal">Search by Student ID</span>
+          <span class="pill pill-teal">View all records</span>
+          <span class="pill pill-teal">Class average</span>
+          <span class="pill pill-teal">Duplicate ID detection</span>
+          <span class="pill pill-teal">Server log file</span>
+          <span class="pill pill-teal">Timestamp per submission</span>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num">9 / 10</div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════
+       SLIDE 10 – HOW TO RUN / SUMMARY
+  ═══════════════════════════════════════════════════════════════════ -->
+  <div class="slide bg-gradient" id="s10">
+    <div class="accent-bar"></div>
+    <div class="content-narrow">
+      <div class="tag">Quick Start</div>
+      <h2>How to <span class="hi">Run the System</span></h2>
+      <div class="grid g2" style="margin-bottom:20px;">
+        <div class="card" style="border-color:var(--teal)55;">
+          <h3 style="color:var(--teal);">Terminal 1 — Server</h3>
+          <div class="code-wrap" style="margin-top:10px;font-size:.82rem;">
+<span class="c-key">python</span> server.py
+
+<span class="c-cmt"># Output:</span>
+<span class="c-dim">Server started on 127.0.0.1:5000</span>
+<span class="c-dim">Waiting for connections...</span>
+          </div>
+        </div>
+        <div class="card" style="border-color:var(--sky)55;">
+          <h3 style="color:var(--sky);">Terminal 2 — Client</h3>
+          <div class="code-wrap" style="margin-top:10px;font-size:.82rem;">
+<span class="c-key">python</span> client.py
+
+<span class="c-cmt"># Menu:</span>
+<span class="c-str">1.</span> Submit Student Result
+<span class="c-str">2.</span> Search Student by ID
+<span class="c-str">3.</span> View All Records
+<span class="c-str">4.</span> View Class Average
+<span class="c-str">5.</span> Exit
+          </div>
+        </div>
+      </div>
+      <div class="grid g4">
+        <div class="card" style="text-align:center;">
+          <div style="font-size:1.6rem;margin-bottom:6px;">🐍</div>
+          <h3 style="font-size:.78rem;color:var(--sky);">Python 3.8+</h3>
+          <p style="font-size:.75rem;">No packages needed</p>
+        </div>
+        <div class="card" style="text-align:center;">
+          <div style="font-size:1.6rem;margin-bottom:6px;">🔌</div>
+          <h3 style="font-size:.78rem;color:var(--sky);">socket</h3>
+          <p style="font-size:.75rem;">Standard TCP library</p>
+        </div>
+        <div class="card" style="text-align:center;">
+          <div style="font-size:1.6rem;margin-bottom:6px;">🔒</div>
+          <h3 style="font-size:.78rem;color:var(--sky);">threading</h3>
+          <p style="font-size:.75rem;">Thread + Lock safety</p>
+        </div>
+        <div class="card" style="text-align:center;">
+          <div style="font-size:1.6rem;margin-bottom:6px;">📄</div>
+          <h3 style="font-size:.78rem;color:var(--sky);">json</h3>
+          <p style="font-size:.75rem;">Serialisation &amp; storage</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-num">10 / 10</div>
+  </div>
+
+</div><!-- /deck -->
+
+<!-- ── Navigation controls ───────────────────────────────────────────────── -->
+<div class="nav">
+  <button id="btnPrev">← Prev</button>
+  <button id="btnNext">Next →</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const total  = slides.length;
+  let   cur    = 0;
+
+  function goTo(next) {
+    if (next < 0 || next >= total || next === cur) return;
+    slides[cur].classList.remove('active');
+    slides[cur].classList.add('exit');
+    setTimeout(() => slides[cur - (next > cur ? 0 : 0)].classList.remove('exit'), 500);
+
+    const prev = cur;
+    cur = next;
+    slides[prev].classList.remove('active');
+    setTimeout(() => slides[prev].classList.remove('exit'), 480);
+    slides[cur].classList.add('active');
+    updateProgress();
+  }
+
+  function updateProgress() {
+    const pct = ((cur + 1) / total) * 100;
+    document.getElementById('progress').style.width = pct + '%';
+  }
+
+  document.getElementById('btnNext').addEventListener('click', () => goTo(cur + 1));
+  document.getElementById('btnPrev').addEventListener('click', () => goTo(cur - 1));
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') goTo(cur + 1);
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')                    goTo(cur - 1);
+  });
+
+  // Swipe support
+  let startX = 0;
+  document.addEventListener('touchstart', e => { startX = e.touches[0].clientX; });
+  document.addEventListener('touchend',   e => {
+    const dx = e.changedTouches[0].clientX - startX;
+    if (Math.abs(dx) > 50) goTo(dx < 0 ? cur + 1 : cur - 1);
+  });
+
+  updateProgress();
+</script>
+</body>
+</html>
